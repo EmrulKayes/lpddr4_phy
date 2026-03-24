@@ -1,0 +1,18 @@
+File Name --> FSM name --> Module Name
+
+  1. 02_lpddr4_wdp_apb_jtag.sv --> TAP controller State Machine (Write data path) --> module: lpddr4_wdp_jtag
+  2. 03_lppdr4_rdp_jtag.sv --> TAP controller State Machine (Read data path) --> module:lpddr4_rdp_jtag
+  3. 04_lppdr4_rdp_datapath.sv --> DQS gate FSM --> module: lpddr4_dqs_gate
+  4. 04_lpddr4_wdp_ser.sv --> DQS generator FSM --> module: lpddr4_dqs_gen
+  5. lpddr4_jtag_tap.sv --> TAP state Machine 
+  6. lpddr4_phy_datapath.sv --> DQS generator FSM --> module: name:lpddr4_write_path 
+  7. lpddr4_phy_init_fsm.sv --> PHY init FSM
+  8. lpddr4_phy_submodules.sv --> ZCAL FSM --> module: lpddr4_zq_cal
+  9. lpddr4_phy_submodules.sv --> DLL CTRL FSM --> module: lpddr4_dll_ctrl
+  10. lpddr4_phy_training.sv --> MRW Engine FSM --> module: lpddr4_mrw_engine
+  11. lpddr4_phy_training.sv --> MRW Sequencer FSM --> module: lpddr4_mrw_sequencer
+  12. lpddr4_phy_training.sv --> EYE Analyze FSM --> module: lpddr4_eye_analyzer
+  13. lpddr4_phy_training.sv --> Sweep Controller FSM --> module: lpddr4_sweep_ctrl
+  14. lpddr4_phy_training.sv --> Training FSM --> module: lpddr4_training_top
+
+

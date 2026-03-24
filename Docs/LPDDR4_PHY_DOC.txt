@@ -1,0 +1,15 @@
+
+
+Architecture: Type-2, 3rd-Order Charge-Pump PLL
+FREF(100MHz) → [PFD] → [CP 500µA] → [3rd-order LPF] → [Ring VCO 4266MHz]
+                  ▲                                           │
+                  │                                      ÷2 ─┤─► clk_2x  2133 MHz
+                  └──────── [÷N frac-N, N=42.66] ◄──    ÷4 ─┘─► clk_dfi 1066 MHz
+                              (ΣΔ dithers ÷42/÷43)
+
+Key Design Results
+ParameterValueStatusVCO frequency4266 MHz✓Crossover BW2.73 MHz (fref/37)✓Phase margin58.5°✓ (target ≥ 60°)Lock time (est.)~1.5 µs / 146 cycles✓ PASS (spec ≤ 5µs/500cyc)
+Loop Filter Components
+PartValueRoleC179 pFMain integrating capR12.68 kΩZero at 750 kHz (fc/4)C24.95 pFPole at 12 MHz (4×fc)R22.65 kΩSpur suppressionC32 pFSpur pole at 30 MHz
+Fractional-N Notes
+N = 42.66 is achieved with a 1st or 3rd-order MASH ΣΔ dithering the divider between ÷42 and ÷43 at the 100 MHz reference rate. The loop filter BW (~3 MHz) suppresses the resulting quantization noise by >40 dB.

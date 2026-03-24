@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<!-- saved from url=(0064)file:///C:/Users/Moinul%20Syed/Downloads/lpddr4_phy_diagram.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LPDDR4 PHY Micro-Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #050a0f;
+    --grid: rgba(0,200,255,0.04);
+    --panel: #0a1520;
+    --panel2: #0d1e2e;
+    --border: rgba(0,200,255,0.18);
+    --border-bright: rgba(0,200,255,0.5);
+    --accent: #00c8ff;
+    --accent2: #00ff9d;
+    --accent3: #ff6b35;
+    --accent4: #a855f7;
+    --accent5: #fbbf24;
+    --text: #b8d4e8;
+    --text-dim: #4a7a99;
+    --glow: 0 0 12px rgba(0,200,255,0.3);
+    --glow2: 0 0 12px rgba(0,255,157,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 24px 60px;
+  }
+
+  h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    text-shadow: var(--glow);
+  }
+  .subtitle {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 32px;
+  }
+
+  /* ── Layout ── */
+  .diagram {
+    display: grid;
+    grid-template-columns: 160px 1fr 140px;
+    grid-template-rows: auto;
+    gap: 0;
+    position: relative;
+  }
+
+  /* ── Generic block ── */
+  .blk {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: var(--panel);
+    position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .blk:hover {
+    border-color: var(--border-bright);
+    box-shadow: var(--glow);
+    z-index: 10;
+  }
+  .blk-title {
+    font-size: 0.65rem;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--accent);
+  }
+  .blk-title.g { color: var(--accent2); }
+  .blk-title.o { color: var(--accent3); }
+  .blk-title.p { color: var(--accent4); }
+  .blk-title.y { color: var(--accent5); }
+
+  .blk-body {
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .blk-body li { list-style: none; padding-left: 0.8em; position: relative; }
+  .blk-body li::before { content: '›'; position: absolute; left: 0; color: var(--text-dim); }
+
+  /* ── Column: Left (Host side) ── */
+  .col-host {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 12px;
+  }
+
+  /* ── Column: PHY Core ── */
+  .col-phy {
+    grid-column: 2;
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    background: rgba(0,200,255,0.02);
+    padding: 16px;
+    position: relative;
+  }
+  .phy-label {
+    position: absolute;
+    top: -11px;
+    left: 20px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-shadow: var(--glow);
+  }
+
+  /* ── Column: Right (DRAM side) ── */
+  .col-dram {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 12px;
+  }
+
+  /* ── PHY internal layout ── */
+  .phy-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .phy-mid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .phy-dbytes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .phy-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* DBYTE slice */
+  .dbyte {
+    border: 1px solid rgba(0,255,157,0.25);
+    border-radius: 6px;
+    background: rgba(0,255,157,0.03);
+    padding: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .dbyte:hover {
+    border-color: rgba(0,255,157,0.6);
+    box-shadow: var(--glow2);
+    z-index: 10;
+  }
+  .dbyte-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    text-align: center;
+    border-bottom: 1px solid rgba(0,255,157,0.15);
+    padding-bottom: 4px;
+  }
+  .dbyte-sub {
+    font-size: 0.63rem;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+  .dbyte-sub div { padding: 1px 0; }
+  .dbyte-sub span {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    opacity: 0.5;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* ANIB slice */
+  .anib-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .anib {
+    border: 1px solid rgba(255,107,53,0.25);
+    border-radius: 6px;
+    background: rgba(255,107,53,0.03);
+    padding: 7px;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .anib:hover {
+    border-color: rgba(255,107,53,0.6);
+    box-shadow: 0 0 12px rgba(255,107,53,0.3);
+  }
+  .anib-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--accent3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .anib-sub { font-size: 0.62rem; color: var(--text-dim); }
+
+  /* PIE block */
+  .pie-blk {
+    border: 1px solid rgba(168,85,247,0.4);
+    border-radius: 8px;
+    background: rgba(168,85,247,0.05);
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .pie-blk:hover {
+    border-color: rgba(168,85,247,0.7);
+    box-shadow: 0 0 20px rgba(168,85,247,0.25);
+  }
+  .pie-blk::after {
+    content: 'PIE';
+    position: absolute;
+    right: 10px; bottom: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 2.5rem;
+    color: rgba(168,85,247,0.06);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+  }
+
+  /* Arrows / buses */
+  .bus-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-align: center;
+    margin: 2px 0;
+  }
+  .bus-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .arrow-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--text-dim), transparent);
+  }
+  .arrow-bi {
+    flex: 1;
+    height: 2px;
+    background: var(--accent);
+    position: relative;
+    box-shadow: 0 0 6px rgba(0,200,255,0.4);
+  }
+
+  /* Section label stripes */
+  .section-tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+  }
+  .tag-blue { background: rgba(0,200,255,0.12); color: var(--accent); }
+  .tag-green { background: rgba(0,255,157,0.12); color: var(--accent2); }
+  .tag-orange { background: rgba(255,107,53,0.12); color: var(--accent3); }
+  .tag-purple { background: rgba(168,85,247,0.12); color: var(--accent4); }
+  .tag-yellow { background: rgba(251,191,36,0.12); color: var(--accent5); }
+
+  /* Vertical bus connectors between columns */
+  .v-bus {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  /* Interface bus rows */
+  .if-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 5px 0;
+  }
+  .if-bus {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    position: relative;
+  }
+  .if-bus::before, .if-bus::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    width: 0; height: 0;
+    border-style: solid;
+  }
+  .if-bus.blue { background: var(--accent); box-shadow: 0 0 8px rgba(0,200,255,0.5); }
+  .if-bus.green { background: var(--accent2); box-shadow: 0 0 8px rgba(0,255,157,0.5); }
+  .if-bus.orange { background: var(--accent3); box-shadow: 0 0 8px rgba(255,107,53,0.5); }
+  .if-bus-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    white-space: nowrap;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .legend-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.12em;
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.68rem;
+    color: var(--text);
+  }
+  .leg-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Tooltip */
+  [data-tip] { cursor: help; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0d1e2e;
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-size: 0.65rem;
+    font-family: 'Share Tech Mono', monospace;
+    padding: 6px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    z-index: 100;
+    pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  /* Training flow strip */
+  .training-flow {
+    margin-top: 28px;
+    padding: 14px 18px;
+    border: 1px solid rgba(168,85,247,0.25);
+    border-radius: 6px;
+    background: rgba(168,85,247,0.03);
+  }
+  .tf-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent4);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .tf-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .tf-step {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    padding: 4px 10px;
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: 3px;
+    background: rgba(168,85,247,0.06);
+    color: var(--accent4);
+    white-space: nowrap;
+  }
+  .tf-arrow { color: var(--text-dim); font-size: 0.7rem; }
+
+  /* Scan/pulse animation on active signal lines */
+  @keyframes pulse-h {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; box-shadow: 0 0 12px currentColor; }
+  }
+  .if-bus { animation: pulse-h 3s ease-in-out infinite; }
+  .if-bus.blue { animation-delay: 0s; }
+  .if-bus.green { animation-delay: 1s; }
+  .if-bus.orange { animation-delay: 2s; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>LPDDR4 PHY — Micro-Architectural Block Diagram</h1>
+  <div class="subtitle">// Physical Layer · Dual-Channel 32-bit · 3200–4266 MT/s</div>
+
+  <div class="diagram">
+
+    <!-- ═══════════════ LEFT: HOST SIDE ═══════════════ -->
+    <div class="col-host">
+      <div class="blk" data-tip="Application Processor / SoC">
+        <div class="blk-title">Host / SoC</div>
+        <div class="blk-body">
+          <ul>
+            <li>Memory Controller</li>
+            <li>TF-A / Firmware</li>
+            <li>APB Config Bus</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="text-align:center; padding: 4px 0;">
+        <div class="if-row">
+          <span class="if-bus-label" style="color:var(--accent)">AXI/AHB</span>
+          <div class="if-bus blue"></div>
+          <span class="if-bus-label" style="color:var(--accent); font-size:0.55rem">↔</span>
+        </div>
+        <div class="if-row">
+          <span class="if-bus-label" style="color:var(--accent5)">APB CSR</span>
+          <div class="if-bus" style="background:var(--accent5); box-shadow: 0 0 8px rgba(251,191,36,0.5); animation-delay:0.5s"></div>
+          <span class="if-bus-label" style="color:var(--accent5); font-size:0.55rem">↔</span>
+        </div>
+        <div class="if-row">
+          <span class="if-bus-label" style="color:var(--accent4)">IRQ/MSG</span>
+          <div class="if-bus" style="background:var(--accent4); box-shadow: 0 0 8px rgba(168,85,247,0.5); animation-delay:1.5s"></div>
+          <span class="if-bus-label" style="color:var(--accent4); font-size:0.55rem">↑</span>
+        </div>
+      </div>
+
+      <div class="blk" data-tip="Supplies 0.6V–1.1V rails; separate VDD2H for IO">
+        <div class="blk-title y">Power Management</div>
+        <div class="blk-body">
+          <ul>
+            <li>VDDQ: 0.6V</li>
+            <li>VDD2: 1.1V</li>
+            <li>LP retention</li>
+            <li>DVFS ctrl</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="blk" data-tip="Reference clock input to PHY PLL">
+        <div class="blk-title">Ref Clock</div>
+        <div class="blk-body">
+          <ul>
+            <li>26 MHz / 38.4 MHz</li>
+            <li>Crystal / PLL in</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ CENTER: PHY CORE ═══════════════ -->
+    <div class="col-phy">
+      <div class="phy-label">LPDDR4 PHY CORE</div>
+
+      <!-- TOP ROW: PLL, Master, PIE -->
+      <div class="phy-top">
+
+        <!-- PLL / Clock Gen -->
+        <div class="blk" data-tip="Generates PHY core clocks from reference">
+          <div class="blk-title">PLL / Clock Gen</div>
+          <div class="blk-body">
+            <ul>
+              <li>Frac-N PLL</li>
+              <li>÷2 / ÷4 dividers</li>
+              <li>DFICLK, PCLK</li>
+              <li>Spread spectrum</li>
+              <li>Lock detect</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Master Block -->
+        <div class="blk" data-tip="Global ZQ, impedance, VREF calibration">
+          <div class="blk-title">Master / CalBlock</div>
+          <div class="blk-body">
+            <ul>
+              <li>ZQ impedance cal</li>
+              <li>IO VREF gen</li>
+              <li>Temp sensor</li>
+              <li>DLL master</li>
+              <li>Global timing ref</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- PIE / PMU -->
+        <div class="pie-blk" data-tip="Embedded sequencer runs all training &amp; init autonomously">
+          <div class="blk-title p">PHY Init Engine</div>
+          <div class="blk-body">
+            <ul>
+              <li>RISC µ-controller</li>
+              <li>IMEM (firmware)</li>
+              <li>DMEM (params)</li>
+              <li>Mailbox I/F</li>
+              <li>Sequencer FSM</li>
+              <li>Training algos</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ANIB Row: CA/CK drivers -->
+      <div class="section-tag tag-orange" style="margin-bottom:6px">▸ Command / Address / Clock — ANIB Slices</div>
+      <div class="anib-row">
+        <div class="anib" data-tip="CA[0:2] drivers, timing delay cell">
+          <div class="anib-title">ANIB 0</div>
+          <div class="anib-sub">CA[0:2]</div>
+          <div class="anib-sub" style="margin-top:3px; font-size:0.58rem">TX buf · delay</div>
+        </div>
+        <div class="anib" data-tip="CA[3:5] drivers">
+          <div class="anib-title">ANIB 1</div>
+          <div class="anib-sub">CA[3:5]</div>
+          <div class="anib-sub" style="margin-top:3px; font-size:0.58rem">TX buf · delay</div>
+        </div>
+        <div class="anib" data-tip="CK differential clock driver + CKE, CS, ODT">
+          <div class="anib-title">ANIB 2</div>
+          <div class="anib-sub">CK, CKE</div>
+          <div class="anib-sub" style="margin-top:3px; font-size:0.58rem">CS · ODT</div>
+        </div>
+      </div>
+
+      <!-- DBYTE slices -->
+      <div class="section-tag tag-green" style="margin-bottom:6px">▸ Data Path — DBYTE Slices (×4 for 32-bit bus)</div>
+      <div class="phy-dbytes">
+        <!-- DBYTE 0 -->
+        <div class="dbyte" data-tip="Byte lane 0: DQ[0:7], DQS0, DM0">
+          <div class="dbyte-title">DBYTE 0 · B0</div>
+          <div class="dbyte-sub">
+            <div><span></span>DQ[0:7] TX/RX</div>
+            <div><span></span>DQS diff TX/RX</div>
+            <div><span></span>DM/DBI TX</div>
+            <div><span></span>RX FIFO (4-deep)</div>
+            <div><span></span>WL delay cell</div>
+            <div><span></span>Per-bit deskew</div>
+            <div><span></span>Gate logic</div>
+            <div><span></span>Slave DLL</div>
+          </div>
+        </div>
+        <!-- DBYTE 1 -->
+        <div class="dbyte" data-tip="Byte lane 1: DQ[8:15], DQS1, DM1">
+          <div class="dbyte-title">DBYTE 1 · B1</div>
+          <div class="dbyte-sub">
+            <div><span></span>DQ[8:15] TX/RX</div>
+            <div><span></span>DQS diff TX/RX</div>
+            <div><span></span>DM/DBI TX</div>
+            <div><span></span>RX FIFO (4-deep)</div>
+            <div><span></span>WL delay cell</div>
+            <div><span></span>Per-bit deskew</div>
+            <div><span></span>Gate logic</div>
+            <div><span></span>Slave DLL</div>
+          </div>
+        </div>
+        <!-- DBYTE 2 -->
+        <div class="dbyte" data-tip="Byte lane 2: DQ[16:23], DQS2, DM2">
+          <div class="dbyte-title">DBYTE 2 · B2</div>
+          <div class="dbyte-sub">
+            <div><span></span>DQ[16:23] TX/RX</div>
+            <div><span></span>DQS diff TX/RX</div>
+            <div><span></span>DM/DBI TX</div>
+            <div><span></span>RX FIFO (4-deep)</div>
+            <div><span></span>WL delay cell</div>
+            <div><span></span>Per-bit deskew</div>
+            <div><span></span>Gate logic</div>
+            <div><span></span>Slave DLL</div>
+          </div>
+        </div>
+        <!-- DBYTE 3 -->
+        <div class="dbyte" data-tip="Byte lane 3: DQ[24:31], DQS3, DM3">
+          <div class="dbyte-title">DBYTE 3 · B3</div>
+          <div class="dbyte-sub">
+            <div><span></span>DQ[24:31] TX/RX</div>
+            <div><span></span>DQS diff TX/RX</div>
+            <div><span></span>DM/DBI TX</div>
+            <div><span></span>RX FIFO (4-deep)</div>
+            <div><span></span>WL delay cell</div>
+            <div><span></span>Per-bit deskew</div>
+            <div><span></span>Gate logic</div>
+            <div><span></span>Slave DLL</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHY bottom: DFI, LPDP4 IO, Loopback -->
+      <div class="phy-bottom">
+
+        <div class="blk" data-tip="DFI 3.1 interface to Memory Controller">
+          <div class="blk-title">DFI Interface</div>
+          <div class="blk-body">
+            <ul>
+              <li>DFI 3.1 compliant</li>
+              <li>dfi_rddata path</li>
+              <li>dfi_wrdata path</li>
+              <li>dfi_phyupd req</li>
+              <li>dfi_lp ctrl</li>
+              <li>Retimer / FIFO</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="blk" data-tip="IO cell wrappers: LP4 VDDQ=0.6V, diff DQS, pseudo-open-drain CA">
+          <div class="blk-title o">LP4 IO Cells</div>
+          <div class="blk-body">
+            <ul>
+              <li>POD12 drivers</li>
+              <li>Diff DQS term</li>
+              <li>ODT control</li>
+              <li>Slew rate ctrl</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="blk" data-tip="Built-in BIST and loopback paths for production test">
+          <div class="blk-title p">BIST / Loopback</div>
+          <div class="blk-body">
+            <ul>
+              <li>PRBS generator</li>
+              <li>Internal loopback</li>
+              <li>Eye monitor</li>
+              <li>Error counter</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- end col-phy -->
+
+    <!-- ═══════════════ RIGHT: DRAM SIDE ═══════════════ -->
+    <div class="col-dram">
+
+      <div style="text-align:center; padding: 4px 0; margin-top: 80px;">
+        <div class="if-row" style="justify-content:flex-start; gap:6px">
+          <span class="if-bus-label" style="color:var(--accent3); font-size:0.55rem">↔</span>
+          <div class="if-bus orange" style="flex:1; max-width:60px"></div>
+          <span class="if-bus-label" style="color:var(--accent3)">CA/CK</span>
+        </div>
+        <div class="if-row" style="justify-content:flex-start; gap:6px; margin-top:8px">
+          <span class="if-bus-label" style="color:var(--accent2); font-size:0.55rem">↔</span>
+          <div class="if-bus green" style="flex:1; max-width:60px"></div>
+          <span class="if-bus-label" style="color:var(--accent2)">DQ/DQS</span>
+        </div>
+        <div class="if-row" style="justify-content:flex-start; gap:6px; margin-top:8px">
+          <span class="if-bus-label" style="color:var(--accent); font-size:0.55rem">←</span>
+          <div class="if-bus blue" style="flex:1; max-width:60px; animation-delay:1.2s"></div>
+          <span class="if-bus-label" style="color:var(--accent)">ZQ</span>
+        </div>
+      </div>
+
+      <div class="blk" style="border-color: rgba(0,255,157,0.3); margin-top:12px">
+        <div class="blk-title g">LPDDR4 DRAM</div>
+        <div class="blk-body">
+          <ul>
+            <li>2× 16-bit ch</li>
+            <li>x16 per pkg</li>
+            <li>PoP / BGA</li>
+            <li>VDDQ 0.6V</li>
+            <li>CA training</li>
+            <li>MRR / MRW</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="blk" style="border-color: rgba(251,191,36,0.2);">
+        <div class="blk-title y">Signal Integrity</div>
+        <div class="blk-body">
+          <ul>
+            <li>Short PCB traces</li>
+            <li>PoP stub ~1mm</li>
+            <li>No board term</li>
+            <li>Fly-by CA</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- end diagram grid -->
+
+  <!-- Training Sequence Strip -->
+  <div class="training-flow">
+    <div class="tf-title">// PIE Training Sequence (Power-Up Order)</div>
+    <div class="tf-steps">
+      <div class="tf-step">1. PLL Lock</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">2. DRAM Reset + MRW Init</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">3. ZQ Cal</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">4. CA Training</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">5. Write Leveling</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">6. Gate Training</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">7. Rd VREF</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">8. Wr VREF</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">9. Per-bit Deskew</div>
+      <span class="tf-arrow">→</span>
+      <div class="tf-step">✓ Hand-off to MC</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-title">// Legend</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--accent)"></div>Host / DFI Interface</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--accent2)"></div>DBYTE / Data Path</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--accent3)"></div>ANIB / CA-CK Path</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--accent4)"></div>PHY Init Engine (PIE)</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--accent5)"></div>Power / Config</div>
+    <div class="legend-item"><div class="leg-dot" style="background:var(--text-dim)"></div>Hover blocks for details</div>
+  </div>
+
+</div>
+
+
+</body></html>
